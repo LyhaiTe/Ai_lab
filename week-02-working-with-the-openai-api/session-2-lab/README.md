@@ -63,8 +63,9 @@ python main.py --persona tutor --temperature 0.4 --max-tokens 500 --stream
 ### Interactive commands
 
 ```
-/help        /persona <name>     /temperature <value>
-/tokens <n>  /usage              /clear            /quit
+/help             /persona <name>     /temperature <value>
+/tokens <n>       /usage              /save <file>       
+/load <file>      /clear              /quit
 ```
 
 ## How the requirements map to the code
@@ -76,6 +77,7 @@ python main.py --persona tutor --temperature 0.4 --max-tokens 500 --stream
 | R3  Temperature       | `--temperature`, `/temperature`        |
 | R4  Output limit      | `--max-tokens`, `/tokens`              |
 | R5  Conversation memory | `main.py` → `Session.messages`       |
+| S2  Save/load conversation | `main.py` → `Session._save_conversation` / `_load_conversation`, `/save`, `/load` |
 | R6  Error handling    | `llm.py` error classes + friendly messages |
 | R7  Token tracking    | `llm.py` → `Usage`, printed each turn  |
 | R8  Streaming         | `llm.py` → `stream`, `--stream`        |

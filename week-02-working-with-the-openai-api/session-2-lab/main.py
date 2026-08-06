@@ -14,6 +14,7 @@ Type /help inside the session for interactive commands.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 import config
@@ -61,6 +62,8 @@ Commands:
   /tokens <n>           change the maximum output tokens
   /usage                show total tokens used this session
   /clear                clear the conversation history
+  /save <file>          save the conversation to a JSON file
+  /load <file>          load a conversation from a JSON file
   /quit                 exit
 """
 
@@ -113,6 +116,10 @@ class Session:
         elif cmd == "/clear":
             self.reset_conversation()
             print("Conversation cleared.")
+        elif cmd == "/save":
+            self._save_conversation(arg)
+        elif cmd == "/load":
+            self._load_conversation(arg)
         else:
             print(f"Unknown command: {cmd}. Type /help.")
         return True
@@ -139,6 +146,53 @@ class Session:
         old = getattr(self.service, attr)
         setattr(self.service, attr, value)
         print(f"{attr} changed from {old} -> {value}")
+
+    def _save_conversation(self, filename: str) -> None:
+        if not filename:
+            print("Usage: /save <file>")
+            return
+        try:
+            with open(filename, "w", encoding="utf-8") as f:
+                json.dump(self.messages, f, indent=2)
+        except OSError as err:
+            print(f"Could not save conversation: {err}")
+            return
+        print(f"Conversation saved to {filename}.")
+
+    def _load_conversation(self, filename: str) -> None:
+        if not filename:
+            print("Usage: /load <file>")
+            return
+        try:
+            with open(filename, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            print(f"No such file: {filename}")
+            return
+        except json.JSONDecodeError:
+            print(f"'{filename}' isn't valid JSON. Keeping current conversation.")
+            return
+        except OSError as err:
+            print(f"Could not read '{filename}': {err}")
+            return
+
+        if not self._is_valid_conversation(data):
+            print(f"'{filename}' doesn't look like a valid conversation. Keeping current conversation.")
+            return
+
+        self.messages = data
+        print(f"Conversation loaded from {filename}.")
+
+    @staticmethod
+    def _is_valid_conversation(data) -> bool:
+        if not isinstance(data, list):
+            return False
+        for item in data:
+            if not isinstance(item, dict):
+                return False
+            if "role" not in item or "content" not in item:
+                return False
+        return True
 
     # ---- one turn --------------------------------------------------------
     def ask_turn(self, user_input: str) -> None:
